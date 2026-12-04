@@ -68,6 +68,19 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 .warn{background:#fff3cd;border-bottom:1px solid #e0c46c;padding:6px 20px;font-size:13px;display:none}
+#logo{cursor:pointer}#logo:hover{color:var(--accent)}
+.teamhint{font-size:11px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:10px;padding:1px 7px;vertical-align:middle;margin-left:4px}
+#teamModal{position:fixed;inset:0;background:rgba(43,38,34,.45);z-index:20;display:none;align-items:flex-start;justify-content:center;padding:28px 16px;overflow:auto}
+#teamModal.on{display:flex}
+.tm{background:#fff;border-radius:12px;max-width:1240px;width:100%;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.tm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.tm-sub{font-size:12px;color:var(--sub)}
+.tm-grid{display:grid;grid-template-columns:240px 1fr;gap:16px}@media(max-width:800px){.tm-grid{grid-template-columns:1fr}}
+.tm-list{max-height:75vh;overflow:auto}.tm-br{font-size:12px;font-weight:700;color:var(--accent);margin:10px 0 4px}
+.tm-p{display:flex;align-items:baseline;gap:6px;width:100%;text-align:left;font:inherit;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 10px;margin-bottom:5px;cursor:pointer;color:var(--ink)}
+.tm-p span{font-size:12px;color:var(--sub)}.tm-p em{margin-left:auto;font-style:normal;font-size:11px;color:var(--sub)}.tm-p.on,.tm-p:hover{border-color:var(--accent);background:var(--accent-soft)}
+.tm-docs{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px;max-height:110px;overflow:auto}
+.tm-d{font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:4px 10px;cursor:pointer;color:var(--ink)}.tm-d.on,.tm-d:hover{border-color:var(--accent);background:var(--accent-soft)}
+.tm-view canvas{width:100%;height:auto;display:block;border:1px solid var(--line);margin-top:4px}
 #printWrap{display:none}
 @media print{
   @page{size:A4 landscape;margin:0}
@@ -81,7 +94,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
 <body>
 <div class="warn" id="warn">⚠ 이 브라우저에서 자동 저장이 막혀 있습니다. 작성 후 반드시 [데이터] 탭에서 백업 파일을 받아 두세요.</div>
 <header class="top">
-  <h1><small>자라다소년논술</small>회의자료</h1>
+  <h1 id="logo" title="팀원 자료 보기"><small>자라다소년논술</small>회의자료 <span class="teamhint">👥 팀원</span></h1>
   <div class="prof">
     <label>원<select id="pBranch"></select></label>
     <label>직급<select id="pRole"><option>원장</option><option>부원장(운영)</option><option>부원장(교육)</option><option>주임교사</option><option>선임교사</option><option>전임교사</option><option>상담실장(행정)</option><option>상담실장(운영)</option></select></label>
@@ -99,7 +112,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
   <main id="form"></main>
   <aside class="pv">
     <div class="pvbar">
-      <button class="btn pri" id="btnCopy" style="display:none">일지 텍스트 복사</button>
+      
       <button class="btn pri" id="btnPng">PNG로 저장 (A4 가로)</button>
       <button class="btn pri" id="btnJandi" style="display:none">잔디로 보내기</button>
       <button class="btn" id="btnPrint">인쇄</button>
@@ -143,7 +156,7 @@ const fullD=s=>{const d=parseISO(s);return d.getFullYear()+'.'+pad(d.getMonth()+
 function initState(){return {v:1,profile:{branch:'마포본원',role:'전임교사',name:''},docs:{},okrs:{},months:{},logs:{},maskOn:true,maskTxt:false,maskList:'',logDate:today(),tab:'weekly',date:today(),month:today().slice(0,7),okrYear:new Date().getFullYear()}}
 let S=loadS(), storageOK=true;
 function loadS(){try{const j=JSON.parse(localStorage.getItem(STORE)||'null');if(j&&j.v===1){const o=Object.assign(initState(),j);const mp={'교사':'전임교사','부원장':'부원장(운영)','상담실장':'상담실장(행정)'};if(mp[o.profile.role])o.profile.role=mp[o.profile.role];return o}}catch(e){}return initState()}
-function persist(){try{localStorage.setItem(STORE,JSON.stringify(S));storageOK=true}catch(e){storageOK=false;document.getElementById('warn').style.display='block'}}
+function persist(){if(typeof shareSoon==='function')shareSoon();try{localStorage.setItem(STORE,JSON.stringify(S));storageOK=true}catch(e){storageOK=false;document.getElementById('warn').style.display='block'}}
 const R={w:null,m:null,o:null,d:null};
 const pk=()=>[S.profile.branch,S.profile.role,S.profile.name].join('|');
 const wKey=d=>pk()+'|'+d;
@@ -686,14 +699,21 @@ function dataForm(){
   <div class="row"><button class="btn" data-act="export">백업 파일 받기 (.json)</button><button class="btn" data-act="import">백업 파일 불러오기</button></div>
   <div class="row"><button class="btn sm danger" data-act="wipe">모든 데이터 삭제</button></div>`)
   +card('사용 방법',`<p class="note" style="font-size:13px;line-height:1.7">
-  1. 위에서 <b>원 · 직급 · 이름</b>을 입력하면 본인 전용으로 저장됩니다. 3호점·4호점은 원 이름만 새로 입력하면 됩니다.<br>
-  2. <b>올해 OKR</b> 탭에 한 번만 입력하면 모든 시트 상단에 표시됩니다.<br>
-  3. <b>주간 업무</b> 탭에서 작성 → 오른쪽 미리보기 확인 → <b>PNG로 저장</b>. 파일은 브라우저 다운로드 폴더에 저장됩니다.<br>
-  4. <b>월간 업무</b> 탭에서 그 달 주간 PNG를 추가하거나 「저장된 주간 자료 불러오기」를 누르면 월간 현황이 자동 생성됩니다.<br>
-  5. 상담실장은 교사들이 저장한 주간 PNG를 불러와 교사별 표를 자동으로 채울 수 있습니다.<br>
-  6. <b>일일 업무일지</b> 탭에 매일 기록하면 주간 업무에서 「이번 주 일지에서 업무 가져오기」, 월간 업무에서 「일지로 월 결산 초안 채우기」로 이어집니다. 일지는 오른쪽 위 「일지 텍스트 복사」 버튼으로 복사해 잔디에 붙여넣어 공유합니다(검색 가능).<br>
-  7. PNG와 화면 미리보기에서는 등록된 원생 이름이 ○로 가려집니다(백업 JSON에는 원본이 남습니다).<br>
-  8. 파일명은 바꿔도 되지만, 이 도구가 만든 PNG만 데이터가 들어 있어 월간 자동 생성에 쓸 수 있습니다(편집·캡처본 제외).</p>`);
+  <b>처음 한 번</b><br>
+  1. 위쪽에 <b>원 · 직급 · 이름</b>을 입력합니다. 이 세 가지가 같아야 내 자료가 이어서 불러와지니 매번 똑같이 입력하세요.<br>
+  2. <b>올해 OKR</b> 탭에 한 번 입력하면 주간·월간 시트 상단에 표시됩니다.<br><br>
+  <b>매일 · 매주 · 매달</b><br>
+  3. <b>일일 업무일지</b>: 매일 작성한 뒤 오른쪽 위 <b>「잔디로 보내기」</b>를 누르면 내 원(마포본원 / 목동원)의 업무일지 토픽에 올라갑니다.<br>
+  4. <b>주간 업무</b>: 「이번 주 일지에서 업무 가져오기」로 일지 내용을 불러와 다듬은 뒤 <b>「잔디로 보내기」</b>를 누르면 「0_전체 업무보고(월간/주간)」 토픽에 올라갑니다.<br>
+  5. <b>월간 업무</b>: 「저장된 주간 자료 불러오기」와 「일지로 월 결산 초안 채우기」로 내용을 채운 뒤 <b>「잔디로 보내기」</b>를 누르면 같은 「0_전체 업무보고(월간/주간)」 토픽에 올라갑니다.<br>
+  6. 보내기 전에 확인 창이 뜨니 내용과 토픽을 확인하고 누르세요. 시트가 필요하면 <b>「PNG로 저장」</b>이나 <b>「인쇄」</b>도 쓸 수 있습니다.<br><br>
+  <b>알아 두기</b><br>
+  7. 작성한 내용은 <b>이 컴퓨터의 이 브라우저</b>에만 자동 저장됩니다. 다른 컴퓨터에서 쓰거나 브라우저 기록을 지우면 보이지 않으니, 가끔 위의 <b>「백업 파일 받기」</b>로 저장해 두세요. 다른 컴퓨터에서는 「백업 파일 불러오기」로 이어 쓸 수 있습니다.<br>
+  8. 미리보기와 PNG에서는 원생 이름이 ○로 가려집니다(예: 방성우 → 방○우). 잔디로 보내는 글에서도 가리려면 일일 업무일지 탭의 「잔디로 보낼 때 원생 이름 가리기」를 켜세요.<br>
+  9. 상담실장은 교사들이 저장한 주간 PNG를 불러와 교사별 표를 자동으로 채울 수 있습니다. 이 도구가 만든 PNG만 가능합니다(캡처본·메신저에서 변환된 이미지 제외).<br><br>
+  <b>팀원 자료 보기</b><br>
+  10. 왼쪽 위 <b>「회의자료」 로고</b>를 누르면 팀원 목록이 열리고, 다른 사람의 일지·주간·월간 자료를 볼 수 있습니다(보기만 가능). 내 자료도 입력하는 대로 자동으로 공유됩니다.<br>
+  11. 팀원 자료에는 원생 이름이 그대로 보입니다. 사이트 주소는 직원끼리만 공유해 주세요.</p>`);
 }
 
 /* ================= 렌더 · 이벤트 ================= */
@@ -722,7 +742,7 @@ function renderForm(){
   const ae=document.activeElement,aeKey=ae&&ae.dataset&&ae.dataset.p&&f.contains(ae)?ae.dataset.p:null;
   f.innerHTML=S.tab==='daily'?dailyForm():S.tab==='weekly'?weeklyForm():S.tab==='monthly'?monthlyForm():S.tab==='okr'?okrForm():dataForm();
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));document.body.dataset.tab=S.tab;
-  {const d=S.tab==='daily';$('btnCopy').style.display=d?'':'none';$('btnJandi').style.display=['daily','weekly','monthly'].includes(S.tab)?'':'none';$('btnPng').className=d?'btn':'btn pri'}
+  {const d=S.tab==='daily';$('btnJandi').style.display=['daily','weekly','monthly'].includes(S.tab)?'':'none';$('btnPng').className=d?'btn':'btn pri'}
   fillBranches();$('pRole').value=S.profile.role;$('pBranch').value=S.profile.branch;$('pName').value=S.profile.name;
   const d=$('dateIn');if(d)d.onchange=()=>{if(d.value){flush();loadWeek(d.value);renderForm();draw()}};
   const sv=$('savedSel');if(sv)sv.onchange=()=>{if(sv.value){flush();loadWeek(sv.value);renderForm();draw()}};
@@ -887,7 +907,6 @@ $('btnPng').onclick=()=>{
     toast(inF?'다운로드 폴더와 연결 폴더('+sub+')에 저장했습니다: '+name:'다운로드 폴더에 저장했습니다: '+name);
   },'image/png');
 };
-$('btnCopy').onclick=()=>{copyTxt(buildLogText()).then(ok=>toast(ok?'일지 텍스트를 복사했습니다. 잔디에 붙여넣으세요.':'복사하지 못했습니다. 아래 칸의 글을 직접 선택해 복사해 주세요.'))};
 
 
 /* ================= 잔디 전송 (Supabase Edge Function 경유) ================= */
@@ -965,6 +984,124 @@ async function sendJandi(){
   finally{jSending=false;b.disabled=false;b.textContent='잔디로 보내기'}
 }
 $('btnJandi').onclick=sendJandi;
+
+/* ================= 팀원 자료 공유 · 보기 ================= */
+// 내 자료(원본)를 Supabase meeting_docs 테이블에 올리고, 로고를 누르면 팀원 자료를 읽기 전용으로 본다.
+const SHARE_KEY='jarada-share-v2';
+function hashS(s){let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)+'.'+s.length}
+function sbH(x){return Object.assign({apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},x||{})}
+async function sbGet(q){const r=await fetch(SB_URL+'/rest/v1/meeting_docs?'+q,{headers:sbH()});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function myShareItems(){
+  const br=S.profile.branch,ro=S.profile.role,nm=S.profile.name,pre=pk()+'|',out=[];
+  if(!nm)return out;
+  const okrOf=y=>S.okrs[pre+y]||null;
+  for(const k in S.logs)if(k.startsWith(pre))out.push({kind:'daily',date:k.slice(pre.length),payload:{doc:S.logs[k]}});
+  for(const k in S.docs)if(k.startsWith(pre)){const d=k.slice(pre.length);out.push({kind:'weekly',date:d,payload:{doc:S.docs[k],okr:okrOf(d.slice(0,4))}})}
+  for(const k in S.months)if(k.startsWith(pre)){const d=k.slice(pre.length);out.push({kind:'monthly',date:d,payload:{doc:S.months[k],okr:okrOf(d.slice(0,4))}})}
+  out.forEach(x=>{x.id=[x.kind,br,ro,nm,x.date].join('|');x.branch=br;x.role=ro;x.name=nm});
+  return out;
+}
+var shareT=null,shareBusy=false;
+function shareSoon(){clearTimeout(shareT);shareT=setTimeout(shareSync,1500)}
+async function shareSync(){
+  if(shareBusy){shareSoon();return}
+  shareBusy=true;
+  try{
+    let map={};try{map=JSON.parse(localStorage.getItem(SHARE_KEY)||'{}')}catch(e){}
+    const rows=[];
+    for(const it of myShareItems()){
+      const h=hashS(JSON.stringify(it.payload));
+      if(map[it.id]===h)continue;
+      rows.push({id:it.id,h,row:{id:it.id,kind:it.kind,branch:it.branch,role:it.role,name:it.name,doc_date:it.date,data:it.payload,updated_at:new Date().toISOString()}});
+    }
+    for(let i=0;i<rows.length;i+=40){
+      const part=rows.slice(i,i+40);
+      const r=await fetch(SB_URL+'/rest/v1/meeting_docs?on_conflict=id',{method:'POST',headers:sbH({'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(part.map(x=>x.row))});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      part.forEach(x=>{map[x.id]=x.h});
+      try{localStorage.setItem(SHARE_KEY,JSON.stringify(map))}catch(e){}
+    }
+  }catch(e){console.warn('팀 공유 실패',e)}
+  finally{shareBusy=false}
+}
+const KIND_L={daily:'일일 업무일지',weekly:'주간 업무',monthly:'월간 업무'};
+const TM={rows:null,err:'',person:null,kind:'daily',open:null};
+const pKey=r=>r.branch+'|'+r.role+'|'+r.name;
+function tmEl(){let m=$('teamModal');if(!m){m=document.createElement('div');m.id='teamModal';document.body.appendChild(m);m.addEventListener('click',tmClick)}return m}
+async function openTeam(){
+  flush();const m=tmEl();m.classList.add('on');TM.rows=null;TM.err='';TM.open=null;renderTeam();
+  await shareSync();
+  try{TM.rows=await sbGet('select=id,kind,branch,role,name,doc_date,updated_at&order=doc_date.desc&limit=5000')}
+  catch(e){TM.err='팀원 자료를 불러오지 못했습니다 ('+e.message+'). Supabase에 meeting_docs 테이블이 있는지 확인해 주세요.'}
+  if(TM.person&&!(TM.rows||[]).some(r=>pKey(r)===TM.person))TM.person=null;
+  renderTeam();
+}
+function closeTeam(){const m=$('teamModal');if(m)m.classList.remove('on');TM.open=null;draw()}
+function renderTeam(){
+  const m=tmEl();
+  let h='<div class="tm"><div class="tm-head"><b style="font-size:17px">👥 팀원 자료</b><span class="tm-sub">다른 사람 자료는 보기만 할 수 있습니다</span><span style="flex:1"></span><button class="btn sm" data-tm="close">닫기 ✕</button></div>';
+  if(TM.err)h+='<p style="color:var(--bad)">'+esc(TM.err)+'</p>';
+  else if(!TM.rows)h+='<p class="note">불러오는 중…</p>';
+  else{
+    const people={};
+    TM.rows.forEach(r=>{const k=pKey(r);const p=people[k]=people[k]||{branch:r.branch,role:r.role,name:r.name,n:0};p.n++});
+    const byBr={};Object.keys(people).forEach(k=>{const p=people[k];(byBr[p.branch]=byBr[p.branch]||[]).push(k)});
+    h+='<div class="tm-grid"><div class="tm-list">';
+    if(!TM.rows.length)h+='<p class="note">아직 공유된 자료가 없습니다.</p>';
+    Object.keys(byBr).sort().forEach(b=>{
+      h+='<div class="tm-br">'+esc(b)+'</div>';
+      byBr[b].sort((a,c)=>people[a].name.localeCompare(people[c].name,'ko')).forEach(k=>{const p=people[k];h+='<button class="tm-p'+(TM.person===k?' on':'')+'" data-tm="person" data-k="'+esc(k)+'"><b>'+esc(p.name)+'</b> <span>'+esc(p.role)+'</span><em>'+p.n+'건</em></button>'});
+    });
+    h+='</div><div class="tm-main">';
+    if(!TM.person)h+='<p class="note" style="margin-top:40px;text-align:center">왼쪽에서 팀원을 선택하세요.</p>';
+    else{
+      const mine=TM.rows.filter(r=>pKey(r)===TM.person),list=mine.filter(r=>r.kind===TM.kind);
+      h+='<div class="row">'+['daily','weekly','monthly'].map(k=>'<button class="btn sm'+(TM.kind===k?' pri':'')+'" data-tm="kind" data-k="'+k+'">'+KIND_L[k]+' ('+mine.filter(r=>r.kind===k).length+')</button>').join('')+'</div>';
+      h+='<div class="tm-docs">'+(list.length?list.map(r=>'<button class="tm-d'+(TM.open&&TM.open.id===r.id?' on':'')+'" data-tm="doc" data-k="'+esc(r.id)+'">'+esc(r.kind==='monthly'?r.doc_date:r.doc_date+' ('+(r.kind==='weekly'?weekNo(r.doc_date):DOW[parseISO(r.doc_date).getDay()])+')')+'</button>').join(''):'<p class="note">자료가 없습니다.</p>')+'</div>';
+      if(TM.open){
+        const o=TM.open;
+        h+='<div class="tm-view">'+(o.loading?'<p class="note">불러오는 중…</p>':o.err?'<p style="color:var(--bad)">'+esc(o.err)+'</p>':'<canvas id="tmCv"></canvas>')+'</div>';
+      }
+    }
+    h+='</div></div>';
+  }
+  m.innerHTML=h+'</div>';
+  if(TM.open&&TM.open.payload)drawTeamDoc();
+}
+function drawTeamDoc(){
+  const o=TM.open,cvs=$('tmCv');if(!cvs)return;
+  cvs.width=W*SC;cvs.height=H*SC;const c=cvs.getContext('2d');c.setTransform(SC,0,0,SC,0,0);
+  const p=o.payload,prof={branch:o.meta.branch,role:o.meta.role,name:o.meta.name};
+  const sp=S.profile,sm=S.maskOn;S.profile=prof;S.maskOn=false;
+  try{
+    if(o.meta.kind==='daily')drawDaily(c,p.doc,prof);
+    else if(o.meta.kind==='weekly')drawWeekly(c,p.doc,p.okr||blankO(),prof);
+    else drawMonthly(c,p.doc,p.okr||blankO(),prof);
+  }catch(e){console.warn(e)}
+  finally{S.profile=sp;S.maskOn=sm}
+}
+async function tmClick(e){
+  if(e.target.id==='teamModal'){closeTeam();return}
+  const b=e.target.closest('[data-tm]');if(!b)return;
+  const a=b.dataset.tm;
+  if(a==='close')closeTeam();
+  else if(a==='person'){TM.person=b.dataset.k;TM.open=null;TM.kind=['daily','weekly','monthly'].find(k=>TM.rows.some(r=>r.kind===k&&pKey(r)===TM.person))||'daily';renderTeam()}
+  else if(a==='kind'){TM.kind=b.dataset.k;TM.open=null;renderTeam()}
+  else if(a==='doc'){
+    const meta=TM.rows.find(r=>r.id===b.dataset.k);if(!meta)return;
+    TM.open={id:meta.id,meta,loading:true};renderTeam();
+    try{
+      const r=await sbGet('select=data&id=eq.'+encodeURIComponent(meta.id));
+      if(!r.length)throw new Error('자료를 찾을 수 없습니다');
+      if(TM.open&&TM.open.id===meta.id)Object.assign(TM.open,{loading:false,payload:r[0].data});
+    }catch(err){if(TM.open&&TM.open.id===meta.id)Object.assign(TM.open,{loading:false,err:'불러오지 못했습니다: '+err.message})}
+    renderTeam();
+  }
+}
+$('logo').onclick=openTeam;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('teamModal')&&$('teamModal').classList.contains('on'))closeTeam()});
+setTimeout(shareSync,2500);
+
 
 $('btnPrint').onclick=()=>{flush();$('printImg').src=cv.toDataURL('image/png');setTimeout(()=>window.print(),150)};
 window.addEventListener('beforeunload',flush);
@@ -1061,8 +1198,8 @@ function dailyForm(){
   let h=card('날짜',`<div class="row"><button class="btn sm" data-act="prevd">◀ 전날</button><input type="date" id="logDateIn" value="${S.logDate}" style="width:auto;padding:5px 8px;font:inherit;border:1px solid var(--line);border-radius:5px"><button class="btn sm" data-act="nextd">다음날 ▶</button></div>
   <div class="row"><button class="btn sm" data-act="copyPrev">전날 일지 내용으로 시작</button></div>
   <label class="f"><span>저장된 일지 불러오기 (${dates.length}건)</span><select id="logSel"><option value="">— 선택 —</option>${dates.map(d=>`<option value="${d}">${d} (${DOW[parseISO(d).getDay()]})</option>`).join('')}</select></label>`);
-  h+=card('잔디에 텍스트로 공유',`<p class="note">검색이 되도록 업무일지는 텍스트로 복사해 잔디에 붙여넣으세요.</p><textarea id="logText" readonly rows="8" style="width:100%;font:inherit;font-size:13px;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--soft)">${esc(buildLogText())}</textarea>
-  <div class="row" style="margin-top:8px"><button class="btn pri" data-act="copyTxt">텍스트 복사</button><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="maskTxt" ${S.maskTxt?'checked':''}> 복사할 때 원생 이름 가리기</label></div>`);
+  h+=card('잔디로 보낼 내용 미리보기',`<p class="note">오른쪽 위 「잔디로 보내기」를 누르면 아래 내용이 내 원의 업무일지 토픽에 올라갑니다.</p><textarea id="logText" readonly rows="8" style="width:100%;font:inherit;font-size:13px;line-height:1.5;padding:8px;border:1px solid var(--line);border-radius:5px;background:var(--soft)">${esc(buildLogText())}</textarea>
+  <div class="row" style="margin-top:8px"><label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="maskTxt" ${S.maskTxt?'checked':''}> 잔디로 보낼 때 원생 이름 가리기</label></div>`);
   h+=card('오늘 한 일',TA('d.a',L.a,4)+TA('d.b',L.b,3)+TA('d.c',L.c,3),'주간 자료에 꼭 올릴 줄은 맨 앞에 ★을 붙이세요. ★이 있으면 그 줄만, 없으면 각 칸의 첫 줄만 요약되어 주간 자료로 넘어갑니다.');
   h+=card('집계 숫자',`<div class="g2">${FLD('d.n1',L.n1+' 건수',{num:1,unit:'건'})}${FLD('d.n2',L.n2+' 수',{num:1,unit:'명'})}</div>`,'주간·월간 일지 집계에 합산됩니다.');
   h+=card('원생 특이사항',`<table class="rows"><tr><th style="width:30%">원생 (학년)</th><th>내용</th><th></th></tr>${R.d.notes.map((n,i)=>`<tr><td><input data-p="d.notes.${i}.who" value="${esc(n.who)}" placeholder="예: 홍길동(12)"></td><td><input data-p="d.notes.${i}.txt" value="${esc(n.txt)}"></td><td><button type="button" class="btn sm" data-act="delnote" data-i="${i}">✕</button></td></tr>`).join('')}</table><div class="row" style="margin-top:8px"><button class="btn sm" data-act="addnote">+ 특이사항 추가</button></div>`,'여기에 적은 원생 이름은 PNG에서 자동으로 가려집니다.');
