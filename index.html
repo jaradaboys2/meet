@@ -160,8 +160,10 @@ function persist(){if(typeof shareSoon==='function')shareSoon();try{localStorage
 const R={w:null,m:null,o:null,d:null};
 const pk=()=>[S.profile.branch,S.profile.role,S.profile.name].join('|');
 const wKey=d=>pk()+'|'+d;
-const blankW=()=>({v:1,type:'weekly',date:'',m:{students:'',sampleCnt:'',sampleReg:'',onHold:'',quit:''},c:{rows:[],shareNotes:''},o:{revenue:'',monthTarget:'',monthCum:'',students:'',targetStudents:'',newReg:'',plan:'',direction:''},lastGoals:[0,1,2].map(()=>({t:'',s:0})),thisGoals:[0,1,2].map(()=>({t:''})),lastWork:'',thisWork:'',upcoming:'',suggest:''});
-const blankM=m=>({v:1,type:'monthly',month:m,weeks:[],notes:{review:'',next:'',suggest:''}});
+const blankW=()=>({v:1,type:'weekly',date:'',m:{students:'',sampleCnt:'',sampleReg:'',onHold:'',quit:''},c:{rows:[],shareNotes:''},o:{revenue:'',monthTarget:'',monthCum:'',students:'',targetStudents:'',newReg:'',plan:'',direction:''},lastGoals:[0,1,2].map(()=>({t:'',s:0})),thisGoals:[0,1,2].map(()=>({t:''})),lastWork:'',thisWork:'',upcoming:'',feel:'',suggest:''});
+const blankM=m=>({v:1,type:'monthly',month:m,goals:['','',''],weeks:[],notes:{review:'',next:'',suggest:''}});
+function monthGoals(date){const m=String(date||'').slice(0,7);const src=(R.m&&R.m.month===m)?R.m:S.months[pk()+'|'+m];return [0,1,2].map(i=>String((src&&src.goals&&src.goals[i])||'').trim())}
+function fillWeekGoals(force){if(!R.w)return false;const mg=monthGoals(R.w.date);if(!mg.some(Boolean))return false;if(!force&&R.w.lastGoals.some(x=>String(x.t||'').trim()))return false;R.w.lastGoals=[0,1,2].map(i=>({t:mg[i],s:(R.w.lastGoals[i]&&R.w.lastGoals[i].t===mg[i])?R.w.lastGoals[i].s:0}));return true}
 const blankO=()=>({obj:'',krs:[0,1,2].map(()=>({kr:'',init:''}))});
 
 function myDocDates(){const pre=pk()+'|';return Object.keys(S.docs).filter(k=>k.startsWith(pre)).map(k=>k.slice(pre.length)).sort()}
@@ -180,11 +182,14 @@ function loadWeek(date){
       w.o.monthTarget=p.o.monthTarget;w.o.targetStudents=p.o.targetStudents;w.o.direction=p.o.direction;w.o.students=p.o.students;w.o.monthCum=p.o.monthCum;
     }
     R.w=w;
+    fillWeekGoals(true);
   }
+  fillWeekGoals(false);
 }
 function loadMonth(m){
   S.month=m;const k=pk()+'|'+m;
   if(S.months[k])R.m=clone(S.months[k]);
+  if(R.m&&!R.m.goals)R.m.goals=['','',''];
   else{R.m=blankM(m);collectStored(R.m)}
 }
 function loadOkr(){const k=pk()+'|'+S.okrYear;R.o=S.okrs[k]?clone(S.okrs[k]):blankO()}
@@ -362,8 +367,6 @@ function drawWeekly(c,d,okr,prof){setTheme('weekly');
     const s=wkSum(d);
     y=tiles(c,y,84,[
       {l:'재원생 수',v:fmt(s.students),u:'명'},
-      {l:'샘플 수업 수',v:fmt(s.sample),u:'건'},
-      {l:'샘플 등록율',v:pct(s.regRate),sub:'등록 '+fmt(s.reg)+'명 ÷ 샘플 '+fmt(s.sample)+'건'},
       {l:'휴원생 수',v:fmt(s.hold),u:'명'},
       {l:'퇴원생 수',v:fmt(s.quit),u:'명',col:REDTXT,lcol:REDTXT},
       {l:'퇴원율',v:pct(s.quitRate),sub:'퇴원 ÷ (재원+퇴원)',col:REDTXT,lcol:REDTXT}
@@ -456,11 +459,14 @@ function drawWeekly(c,d,okr,prof){setTheme('weekly');
   d.thisGoals.forEach((gl,i)=>goalRow(c,i,gl.t,xs[1],y2+i*rowH,cw,rowH));
   y2+=rowH*3+10;
   y2=sec(c,xs[1],y2,'금주 업무');
-  textBox(c,d.thisWork,xs[1],y2,cw,bottom-y2);
+  const h2=Math.round((bottom-y2-37)*0.55);
+  textBox(c,d.thisWork,xs[1],y2,cw,h2);
+  const y2b=sec(c,xs[1],y2+h2+10,'앞으로 예정업무');
+  textBox(c,d.upcoming,xs[1],y2b,cw,bottom-y2b);
   // 열3
-  let y3=sec(c,xs[2],y,'앞으로 예정업무');
+  let y3=sec(c,xs[2],y,'느낀 점');
   const totalH=bottom-y3,h1=Math.round((totalH-37)*0.58);
-  textBox(c,d.upcoming,xs[2],y3,cw,h1);
+  textBox(c,d.feel,xs[2],y3,cw,h1);
   let y4=sec(c,xs[2],y3+h1+10,'건의사항');
   textBox(c,d.suggest,xs[2],y4,cw,bottom-y4);
   footer(c,prof,weekNo(d.date)+' 주간 업무');
@@ -644,7 +650,7 @@ function lastGoalsForm(){
 const thisGoalsForm=()=>[0,1,2].map(i=>`<div class="goal"><b>${i+1}</b><input data-p="w.thisGoals.${i}.t" value="${esc(getP(`w.thisGoals.${i}.t`))}" placeholder="이번주 목표 ${i+1}"></div>`).join('');
 function calcHTML(){
   const g=grp(S.profile.role);
-  if(g==='teacher'){const r=rates(R.w.m);return `샘플 등록율 <b>${pct(r.reg)}</b> · 퇴원율 <b>${pct(r.quit)}</b>`}
+  if(g==='teacher'){const r=rates(R.w.m);return `퇴원율 <b>${pct(r.quit)}</b>`}
   if(g==='counselor'||g==='cops'){const t=counselorCalc(R.w.c.rows);return (g==='cops'?`월 목표 달성률 <b>${pct(wkSum(R.w).rate)}</b><br>`:'')+`교사 ${t.cnt}명 · 재원생 합계 <b>${fmt(t.cnt?t.students:null)}</b> · 평균 <b>${fmt(t.avgStudents,1)}</b><br>샘플 <b>${fmt(t.cnt?t.sample:null)}</b> · 등록율 평균 <b>${pct(t.avgReg)}</b> · 휴원 <b>${fmt(t.cnt?t.hold:null)}</b> · 퇴원 <b>${fmt(t.cnt?t.quit:null)}</b> · 평균 퇴원율 <b>${pct(t.avgQuit)}</b>`}
   const s=wkSum(R.w);return `월 목표 달성률 <b>${pct(s.rate)}</b>`;
 }
@@ -656,7 +662,7 @@ function weeklyForm(){
   <div class="row"><button class="btn sm" data-act="fromLogs">이번 주 일지에서 업무 가져오기</button></div>
   <p class="note" style="margin:0">새 날짜를 열면 직전 회의의 「이번주 목표→지난주 목표」「금주 업무→지난주 업무」「예정업무」가 자동으로 넘어옵니다.</p>`);
   if(g==='teacher'){
-    h+=card('내 수치',`<div class="g3">${FLD('w.m.students','재원생 수',{num:1,unit:'명'})}${FLD('w.m.sampleCnt','샘플 수업 수',{num:1,unit:'건'})}${FLD('w.m.sampleReg','샘플 등록 수',{num:1,unit:'명'})}</div><div class="g2">${FLD('w.m.onHold','휴원생 수',{num:1,unit:'명'})}${FLD('w.m.quit','퇴원생 수',{num:1,unit:'명'})}</div><div class="calc" id="calcBox">${calcHTML()}</div>`,'샘플 등록율 = 등록 ÷ 샘플수업 · 퇴원율 = 퇴원 ÷ (재원생+퇴원)');
+    h+=card('내 수치',`<div class="g3">${FLD('w.m.students','재원생 수',{num:1,unit:'명'})}${FLD('w.m.onHold','휴원생 수',{num:1,unit:'명'})}${FLD('w.m.quit','퇴원생 수',{num:1,unit:'명'})}</div><div class="calc" id="calcBox">${calcHTML()}</div>`,'퇴원율 = 퇴원 ÷ (재원생+퇴원)');
   }else if(g==='counselor'||g==='cops'){
     const rows=R.w.c.rows;
     h+=card('교사별 수치',`<table class="rows"><tr><th>교사</th><th>재원</th><th>샘플</th><th>등록</th><th>휴원</th><th>퇴원</th><th></th></tr>${rows.map((r,i)=>`<tr><td style="width:22%"><input data-p="w.c.rows.${i}.name" value="${esc(r.name)}"></td>${['students','sampleCnt','sampleReg','onHold','quit'].map(k=>`<td><input data-p="w.c.rows.${i}.${k}" inputmode="decimal" value="${esc(r[k])}"></td>`).join('')}<td><button type="button" class="btn sm" data-act="delrow" data-i="${i}">✕</button></td></tr>`).join('')}</table>
@@ -671,9 +677,9 @@ function weeklyForm(){
     h+=card('매출 · 운영 수치',`<div class="g2">${FLD('w.o.revenue','이번 주 매출',{num:1,unit:'만원'})}${FLD('w.o.monthCum','월 누적 매출',{num:1,unit:'만원'})}${FLD('w.o.monthTarget','월 매출 목표',{num:1,unit:'만원'})}${FLD('w.o.newReg','신규 등록',{num:1,unit:'명'})}${FLD('w.o.students','현재 재원생',{num:1,unit:'명'})}${FLD('w.o.targetStudents','목표 재원생',{num:1,unit:'명'})}</div>`,'운영을 맡은 상담실장용 — 매출 단위는 만원 입니다.');
     h+=card('계획 · 목표 · 방향',TA('w.o.plan','계획 · 목표 (매출 포함)',4,'이번 달/분기 매출·등록 목표와 계획')+TA('w.o.direction','운영 방향 · 전략',4,'운영 방향, 중점 과제'));
   }
-  h+=card('지난주 목표 점검',lastGoalsForm(),'목표 3개의 달성 여부를 체크하면 도넛 그래프로 표시됩니다.');
+  h+=card('지난주 목표 점검',lastGoalsForm()+'<div class="row"><button class="btn sm" data-act="mgoals">월간 목표 불러오기</button></div>','월간 업무 탭의 「이번 달 목표 3개」가 자동으로 들어갑니다. 달성 여부를 체크하면 도넛 그래프로 표시됩니다.');
   h+=card('이번주 목표 3개',thisGoalsForm());
-  h+=card('업무 · 건의',TA('w.lastWork','지난주 업무',4)+TA('w.thisWork','금주 업무',4)+TA('w.upcoming','앞으로 예정업무',4)+TA('w.suggest','건의사항',3));
+  h+=card('업무 · 건의',TA('w.lastWork','지난주 업무',4)+TA('w.thisWork','금주 업무',4)+TA('w.upcoming','앞으로 예정업무',4)+TA('w.feel','느낀 점',4)+TA('w.suggest','건의사항',3));
   return h;
 }
 function monthlyForm(){
@@ -682,6 +688,7 @@ function monthlyForm(){
   <div class="row"><button class="btn sm" data-act="loadStored">저장된 주간 자료 불러오기</button><button class="btn sm" data-act="impM">주간 PNG 파일 추가</button><button class="btn sm danger" data-act="clearW">주차 비우기</button><button class="btn sm" data-act="logsMonth">일지로 월 결산 초안 채우기</button></div>
   <p class="note" style="margin:0">이 도구로 저장한 주간 PNG에는 입력 데이터가 숨어 있어, 4~5장을 추가하면 월간 현황이 자동 생성됩니다.</p>`);
   h+=card('포함된 주간 자료 ('+ws.length+'건)',ws.length?ws.map((w,i)=>`<div class="wk"><span><b>${w.date}</b> · ${esc(w.role||'')} ${esc(w.name||'')} (${weekNo(w.date)})</span><button class="btn sm" data-act="delw" data-i="${i}">제외</button></div>`).join(''):'<p class="note">아직 없습니다.</p>');
+  h+=card('이번 달 목표 3개',[0,1,2].map(i=>FLD('m.goals.'+i,'목표 '+(i+1),{ph:'이번 달 목표 '+(i+1)})).join(''),'여기 적은 목표는 이 달 주간 업무의 「지난주 목표 점검」에 자동으로 들어갑니다.');
   h+=card('월간 정리',TA('m.notes.review','월 결산 (잘된 점 · 아쉬운 점)',5)+TA('m.notes.next','다음 달 계획',5)+TA('m.notes.suggest','건의사항',4)+`<button class="btn sm" data-act="gather">주간 건의사항 모아오기</button>`);
   return h;
 }
@@ -784,6 +791,7 @@ $('form').addEventListener('click',e=>{
   else if(a==='impD'){pngMode='daily';$('fileIn').click()}
   else if(a==='viewLog'){const k=b.dataset.k,l=S.logs[k];if(l){dView={doc:clone(l),prof:{branch:l.branch||'',role:l.role||'',name:l.name||''}};renderForm();draw()}}
   else if(a==='backLog'){dView=null;renderForm();draw()}
+  else if(a==='mgoals'){flush();if(fillWeekGoals(true)){touch('w');renderForm();draw();toast('월간 목표를 불러왔습니다.')}else toast('이 달의 월간 목표가 없습니다. 월간 업무 탭에서 먼저 입력해 주세요.')}
   else if(a==='fromLogs'){fromLogs()}
   else if(a==='logsMonth'){logsMonth()}
   else if(a==='fdPick')fdPick();
@@ -825,7 +833,7 @@ $('jsonIn').addEventListener('change',async e=>{
     persist();bootProfile();renderForm();draw();toast('백업을 불러왔습니다 (기존 데이터와 합쳐짐).');
   }catch(err){toast('올바른 백업 파일이 아닙니다.')}
 });
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{flush();S.tab=b.dataset.tab;dView=null;if(S.tab==='daily')loadLog(S.logDate);if(S.tab==='monthly')loadMonth(S.month);if(S.tab==='okr')loadOkr();persist();renderForm();draw()});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{flush();S.tab=b.dataset.tab;dView=null;if(S.tab==='daily')loadLog(S.logDate);if(S.tab==='monthly')loadMonth(S.month);if(S.tab==='weekly'&&fillWeekGoals(false))touch('w');if(S.tab==='okr')loadOkr();persist();renderForm();draw()});
 function bootProfile(){loadWeek(S.date);loadMonth(S.month);loadOkr();loadLog(S.logDate)}
 const clean=s=>s.replace(/\|/g,'').trim();
 ['pBranch','pRole','pName'].forEach(id=>$(id).addEventListener('change',()=>{
@@ -920,7 +928,7 @@ function weekText(){
   const d=R.w,p=S.profile,g=grp(p.role),s=wkSum(d);
   const L=['['+weekNo(d.date)+' 주간 업무] '+(p.name||'')+' '+p.role+' · '+p.branch,'회의일: '+fullD(d.date),''];
   if(g==='teacher'){
-    L.push('■ 수치','재원 '+fmt(s.students)+'명 · 샘플 '+fmt(s.sample)+'건 (등록율 '+pct(s.regRate)+') · 휴원 '+fmt(s.hold)+'명 · 퇴원 '+fmt(s.quit)+'명 (퇴원율 '+pct(s.quitRate)+')','');
+    L.push('■ 수치','재원 '+fmt(s.students)+'명 · 휴원 '+fmt(s.hold)+'명 · 퇴원 '+fmt(s.quit)+'명 (퇴원율 '+pct(s.quitRate)+')','');
   }else if(g==='counselor'||g==='cops'){
     const t=counselorCalc(d.c.rows);
     L.push('■ 교사별 합계','교사 '+t.cnt+'명 · 재원 합계 '+fmt(t.cnt?t.students:null)+'명 · 샘플 '+fmt(t.cnt?t.sample:null)+'건 (등록율 평균 '+pct(t.avgReg)+') · 휴원 '+fmt(t.cnt?t.hold:null)+'명 · 퇴원 '+fmt(t.cnt?t.quit:null)+'명 (평균 퇴원율 '+pct(t.avgQuit)+')');
@@ -937,7 +945,7 @@ function weekText(){
   if(lg.length){L.push('■ 지난주 목표 점검');lg.forEach((x,i)=>L.push((i+1)+'. '+x.t+' — '+GMARK[x.s||0]));L.push('')}
   const tg=d.thisGoals.filter(x=>x.t);
   if(tg.length){L.push('■ 이번주 목표');tg.forEach((x,i)=>L.push((i+1)+'. '+x.t));L.push('')}
-  jSec(L,'지난주 업무',d.lastWork);jSec(L,'금주 업무',d.thisWork);jSec(L,'앞으로 예정업무',d.upcoming);jSec(L,'건의사항',d.suggest);
+  jSec(L,'지난주 업무',d.lastWork);jSec(L,'금주 업무',d.thisWork);jSec(L,'앞으로 예정업무',d.upcoming);jSec(L,'느낀 점',d.feel);jSec(L,'건의사항',d.suggest);
   return L.join('\n').trim();
 }
 function monthText(){
@@ -945,6 +953,8 @@ function monthText(){
   const mon=R.m,p=S.profile,g=grp(p.role),[yy,mm]=mon.month.split('-');
   const weeks=[...mon.weeks].sort((a,b)=>a.date<b.date?-1:1);
   const L=['['+yy+'년 '+Number(mm)+'월 월간 업무] '+(p.name||'')+' '+p.role+' · '+p.branch,'주간 자료 '+weeks.length+'건',''];
+  const mg=(mon.goals||[]).map(x=>String(x||'').trim()).filter(Boolean);
+  if(mg.length){L.push('■ 이번 달 목표');mg.forEach((x,i)=>L.push((i+1)+'. '+x));L.push('')}
   let ok=0,no=0,na=0;const missed=[];
   weeks.forEach(w=>(w.lastGoals||[]).forEach(x=>{if(!x.t&&!x.s)return;if(x.s===1)ok++;else if(x.s===2){no++;missed.push(shortD(w.date)+' '+x.t)}else na++}));
   if(ok+no+na){L.push('■ 월간 목표 달성','달성 '+ok+' · 미달성 '+no+' · 미체크 '+na+' (달성률 '+((ok+no)?Math.round(ok/(ok+no)*100)+'%':'-')+')');missed.forEach(m=>L.push('· 미달성: '+m));L.push('')}
