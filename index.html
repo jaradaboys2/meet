@@ -5,10 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>자라다소년논술 회의자료</title>
 <style>
-:root{--ink:#111111;--sub:#555555;--line:#d8d8d8;--soft:#f4f4f4;--accent:#111111;--accent-soft:#e8f7f2;--good:#2e7d4f;--bad:#d32f2f;--danger:#c0392b;--bg:#fafafa}
+:root{--ink:#2b2622;--sub:#6b625a;--line:#e3d9cc;--soft:#f7f1ea;--accent:#3c6e57;--accent-soft:#e7f1ea;--good:#2e7d4f;--bad:#d32f2f;--danger:#c0392b;--bg:#faf6f0}
+body[data-tab="daily"]{--accent:#c0663a;--accent-soft:#fbeee4;--bg:#fcf5ef}
+body[data-tab="weekly"]{--accent:#3c6e57;--accent-soft:#e7f1ea;--bg:#f6f8f3}
+body[data-tab="monthly"]{--accent:#b7862b;--accent-soft:#fbf2dc;--bg:#fcf8ee}
+body[data-tab="okr"]{--accent:#8a4f7d;--accent-soft:#f5e9f1;--bg:#fbf5f8}
+body[data-tab="data"]{--accent:#7a6a58;--accent-soft:#f1ece5;--bg:#f9f6f2}
+.tabs button[data-tab="daily"]{--tc:#c0663a}.tabs button[data-tab="weekly"]{--tc:#3c6e57}.tabs button[data-tab="monthly"]{--tc:#b7862b}.tabs button[data-tab="okr"]{--tc:#8a4f7d}.tabs button[data-tab="data"]{--tc:#7a6a58}
+.tabs button{border-top:3px solid var(--tc)!important;color:var(--tc)!important;background:#fff!important}
+.tabs button.on{background:var(--tc)!important;border-color:var(--tc)!important;color:#fff!important}
+body{transition:background .2s}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.45}
-header.top{background:#fff;border-bottom:2px solid var(--ink);padding:10px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+header.top{background:#fff;border-bottom:3px solid var(--accent);padding:10px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
 header.top h1{font-size:19px;margin:0 6px 4px 0;font-weight:900;letter-spacing:-.02em}
 header.top h1 small{display:block;font-size:11px;color:var(--accent);font-weight:700;letter-spacing:0}
 .prof{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
@@ -39,7 +48,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
 .btn{font:inherit;font-weight:700;font-size:14px;border:1px solid var(--ink);background:#fff;color:var(--ink);padding:8px 14px;border-radius:6px;cursor:pointer}
 .btn:hover{background:var(--soft)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn.pri:hover{background:#933f2b}
+.btn.pri:hover{filter:brightness(.92)}
 .btn.sm{padding:5px 10px;font-size:12px;border-color:var(--line)}
 .btn.danger{border-color:var(--danger);color:var(--danger)}
 .goal{display:grid;grid-template-columns:22px 1fr;gap:6px 8px;align-items:center;margin-bottom:10px}
@@ -81,8 +90,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
 </header>
 <nav class="tabs" id="tabs">
   <button data-tab="daily">일일 업무일지</button>
-  <button data-tab="weekly">주간 회의</button>
-  <button data-tab="monthly">월간 회의</button>
+  <button data-tab="weekly">주간 업무</button>
+  <button data-tab="monthly">월간 업무</button>
   <button data-tab="okr">올해 OKR</button>
   <button data-tab="data">데이터 · 도움말</button>
 </nav>
@@ -92,6 +101,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
     <div class="pvbar">
       <button class="btn pri" id="btnCopy" style="display:none">일지 텍스트 복사</button>
       <button class="btn pri" id="btnPng">PNG로 저장 (A4 가로)</button>
+      <button class="btn pri" id="btnJandi" style="display:none">잔디로 보내기</button>
       <button class="btn" id="btnPrint">인쇄</button>
       <span class="hint" id="pvHint"></span>
     </div>
@@ -108,7 +118,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
 'use strict';
 /* ================= 상수 · 유틸 ================= */
 const W=1400,H=990,SC=2,STORE='jarada-meeting-v1',META_KEY='JaradaMeeting';
-const INK='#111111',SUB='#555555',LINE='#d8d8d8',SOFT='#f4f4f4',ACC='#111111',ACCS='#e8f7f2',GOOD='#2e7d4f',BAD='#d32f2f',MUTE='#999999',YEL='#f5c518',LIME='#b5e05c',MINTD='#1fa88a',REDTXT='#d93025';
+let INK='#2b2622',SUB='#6b625a',LINE='#e3d9cc',SOFT='#f7f1ea',ACC='#3c6e57',ACCS='#e7f1ea',GOOD='#2e7d4f',BAD='#d32f2f',MUTE='#999999',YEL='#f5c518',LIME='#b5e05c',MINTD='#1fa88a',REDTXT='#d93025';
+const THEMES={daily:['#c0663a','#fbeee4'],weekly:['#3c6e57','#e7f1ea'],monthly:['#b7862b','#fbf2dc']};
+function setTheme(k){const t=THEMES[k]||THEMES.weekly;ACC=t[0];ACCS=t[1]}
 const FONT='"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
 const F=(s,w)=>(w||400)+' '+s+'px '+FONT;
 const DOW=['일','월','화','수','목','금','토'];
@@ -283,7 +295,7 @@ function header(c,title,prof,right1,right2){
   txt(c,title,36,42,{sz:30,wt:900});
   txt(c,right1,W-36,26,{sz:22,wt:700,al:'right'});
   txt(c,right2,W-36,58,{sz:15,col:SUB,al:'right'});
-  c.fillStyle=INK;c.fillRect(36,86,W-72,2.5);
+  c.fillStyle=ACC;c.fillRect(36,86,W-72,3);
   return 100;
 }
 function drawOKR(c,y,okr,year){
@@ -328,9 +340,9 @@ function goalRow(c,i,t,x,y,w,rowH){
 }
 
 /* ================= 주간 시트 ================= */
-function drawWeekly(c,d,okr,prof){
+function drawWeekly(c,d,okr,prof){setTheme('weekly');
   bg(c);const g=grp(prof.role);
-  let y=header(c,'주간 회의자료',prof,fullD(d.date),weekNo(d.date)+' · '+prof.role+' '+(prof.name||'(이름 미입력)'));
+  let y=header(c,'주간 업무',prof,fullD(d.date),weekNo(d.date)+' · '+prof.role+' '+(prof.name||'(이름 미입력)'));
   y=drawOKR(c,y,okr,d.date.slice(0,4));
   const gap=16;
   if(g==='teacher'){
@@ -438,22 +450,22 @@ function drawWeekly(c,d,okr,prof){
   textBox(c,d.upcoming,xs[2],y3,cw,h1);
   let y4=sec(c,xs[2],y3+h1+10,'건의사항');
   textBox(c,d.suggest,xs[2],y4,cw,bottom-y4);
-  footer(c,prof,weekNo(d.date)+' 주간 회의자료');
+  footer(c,prof,weekNo(d.date)+' 주간 업무');
 }
 
 /* ================= 월간 시트 ================= */
-function drawMonthly(c,mon,okr,prof){
+function drawMonthly(c,mon,okr,prof){setTheme('monthly');
   bg(c);const g=grp(prof.role);
   const weeks=[...mon.weeks].sort((a,b)=>a.date<b.date?-1:1).slice(0,6);
   const [yy,mm]=mon.month.split('-');
-  let y=header(c,'월간 회의자료',prof,yy+'년 '+Number(mm)+'월',prof.role+' '+(prof.name||'(이름 미입력)')+' · 주간 자료 '+weeks.length+'건');
+  let y=header(c,'월간 업무',prof,yy+'년 '+Number(mm)+'월',prof.role+' '+(prof.name||'(이름 미입력)')+' · 주간 자료 '+weeks.length+'건');
   y=drawOKR(c,y,okr,yy);
   const gap=16;
   // A. 목표 달성 현황
   const rowsN=Math.max(5,weeks.length),rowH=weeks.length>5?36:42,hd=26;
   const gw=860,pw=W-72-gw-gap;
   let gy=sec(c,36,y,'월간 목표 달성 현황');
-  txt(c,'각 주간 회의의 「지난주 목표 점검」 기준',36+gw,y+3,{sz:11,col:SUB,al:'right'});
+  txt(c,'각 주간 업무의 「지난주 목표 점검」 기준',36+gw,y+3,{sz:11,col:SUB,al:'right'});
   const c0=110,cwn=(gw-c0)/3;
   c.fillStyle=SOFT;c.fillRect(36,gy,gw,hd);
   txt(c,'회의일',36+10,gy+hd/2,{sz:12,wt:700,col:SUB,bl:'middle'});
@@ -474,7 +486,7 @@ function drawMonthly(c,mon,okr,prof){
     });
   });
   c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();c.moveTo(36,gy);c.lineTo(36+gw,gy);c.moveTo(36,gy+hd+rowsN*rowH);c.lineTo(36+gw,gy+hd+rowsN*rowH);c.stroke();
-  if(!weeks.length)txt(c,'주간 회의자료가 없습니다 — 「저장된 주간 자료 불러오기」 또는 PNG 추가',36+gw/2,gy+hd+rowsN*rowH/2,{sz:14,col:MUTE,al:'center',bl:'middle'});
+  if(!weeks.length)txt(c,'주간 업무가 없습니다 — 「저장된 주간 자료 불러오기」 또는 PNG 추가',36+gw/2,gy+hd+rowsN*rowH/2,{sz:14,col:MUTE,al:'center',bl:'middle'});
   // 우측 패널
   const px=36+gw+gap,ph=hd+rowsN*rowH;
   box(c,px,gy,pw,ph,{fill:'#fff'});
@@ -542,7 +554,7 @@ function drawMonthly(c,mon,okr,prof){
   [['월 결산',mon.notes.review],['다음 달 계획',mon.notes.next],['건의사항',mon.notes.suggest]].forEach((p,i)=>{
     const x=36+i*(cw3+gap);const ty=sec(c,x,y,p[0]);textBox(c,p[1],x,ty,cw3,bottom-ty);
   });
-  footer(c,prof,yy+'년 '+Number(mm)+'월 월간 회의자료');
+  footer(c,prof,yy+'년 '+Number(mm)+'월 월간 업무');
 }
 function drawChart(c,x,y,w,h,ch,weeks){
   const ty=sec(c,x,y,ch.title+' ('+ch.unit+')');
@@ -664,22 +676,22 @@ function okrForm(){
   const others=Object.keys(S.okrs).filter(k=>k.endsWith('|'+S.okrYear)&&k!==pk()+'|'+S.okrYear);
   let h=card(S.okrYear+'년 OKR',`<label class="f"><span>연도</span><input type="number" id="okrYear" value="${S.okrYear}" style="width:120px"></label>
   ${TA('o.obj','O (Objective · 올해 목표)',3,'올해 우리가 이루려는 가장 큰 목표')}
-  ${[0,1,2].map(i=>`<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:4px">${FLD(`o.krs.${i}.kr`,'KR'+(i+1)+' (핵심 결과)',{ph:'측정 가능한 결과 지표'})}${FLD(`o.krs.${i}.init`,'Initiative '+(i+1)+' (실행 과제)',{ph:'KR을 위해 실행할 과제'})}</div>`).join('')}`,'한 번 입력하면 해당 연도의 모든 주간·월간 회의자료 상단에 같은 내용으로 표시됩니다.');
+  ${[0,1,2].map(i=>`<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:4px">${FLD(`o.krs.${i}.kr`,'KR'+(i+1)+' (핵심 결과)',{ph:'측정 가능한 결과 지표'})}${FLD(`o.krs.${i}.init`,'Initiative '+(i+1)+' (실행 과제)',{ph:'KR을 위해 실행할 과제'})}</div>`).join('')}`,'한 번 입력하면 해당 연도의 모든 주간·월간 업무 상단에 같은 내용으로 표시됩니다.');
   if(others.length)h+=card('다른 사용자 OKR 가져오기',`<div class="row"><select id="okrCopySel" style="font:inherit;padding:5px;border:1px solid var(--line);border-radius:5px">${others.map(k=>`<option value="${esc(k)}">${esc(k.split('|').slice(0,3).join(' · '))}</option>`).join('')}</select><button class="btn sm" data-act="copyOkr">가져오기</button></div>`);
   return h;
 }
 function dataForm(){
   const nd=Object.keys(S.docs).length,nm=Object.keys(S.months).length;
-  return card('저장 폴더 (바탕화면 「소년논술 일지」 등)',`<p class="note">바탕화면에 폴더를 하나 만든 뒤(예: 소년논술 일지) 아래에서 지정하면, 입력할 때마다 <b>자동백업 JSON</b>과 <b>일일 업무일지 .txt</b>가 쌓이고, PNG를 저장하면 <b>주간회의·월간회의·일일업무일지</b> 하위 폴더에도 같이 저장됩니다. 크롬·엣지에서만 가능합니다.</p><p class="note" id="fdBox">${fdStatusHTML()}</p><div class="row" id="fdBtns">${fdBtnsHTML()}</div>`)+card('백업 · 복원',`<p class="note">자동 저장은 이 브라우저(이 컴퓨터)에만 보관됩니다. 컴퓨터를 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 받아 두세요.<br>저장된 주간 ${nd}건 · 월간 ${nm}건 · OKR ${Object.keys(S.okrs).length}건</p>
+  return card('저장 폴더 (바탕화면 「소년논술 일지」 등)',`<p class="note">바탕화면에 폴더를 하나 만든 뒤(예: 소년논술 일지) 아래에서 지정하면, 입력할 때마다 <b>자동백업 JSON</b>과 <b>일일 업무일지 .txt</b>가 쌓이고, PNG를 저장하면 <b>주간업무·월간업무·일일업무일지</b> 하위 폴더에도 같이 저장됩니다. 크롬·엣지에서만 가능합니다.</p><p class="note" id="fdBox">${fdStatusHTML()}</p><div class="row" id="fdBtns">${fdBtnsHTML()}</div>`)+card('백업 · 복원',`<p class="note">자동 저장은 이 브라우저(이 컴퓨터)에만 보관됩니다. 컴퓨터를 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 받아 두세요.<br>저장된 주간 ${nd}건 · 월간 ${nm}건 · OKR ${Object.keys(S.okrs).length}건</p>
   <div class="row"><button class="btn" data-act="export">백업 파일 받기 (.json)</button><button class="btn" data-act="import">백업 파일 불러오기</button></div>
   <div class="row"><button class="btn sm danger" data-act="wipe">모든 데이터 삭제</button></div>`)
   +card('사용 방법',`<p class="note" style="font-size:13px;line-height:1.7">
   1. 위에서 <b>원 · 직급 · 이름</b>을 입력하면 본인 전용으로 저장됩니다. 3호점·4호점은 원 이름만 새로 입력하면 됩니다.<br>
   2. <b>올해 OKR</b> 탭에 한 번만 입력하면 모든 시트 상단에 표시됩니다.<br>
-  3. <b>주간 회의</b> 탭에서 작성 → 오른쪽 미리보기 확인 → <b>PNG로 저장</b>. 파일은 브라우저 다운로드 폴더에 저장됩니다.<br>
-  4. <b>월간 회의</b> 탭에서 그 달 주간 PNG를 추가하거나 「저장된 주간 자료 불러오기」를 누르면 월간 현황이 자동 생성됩니다.<br>
+  3. <b>주간 업무</b> 탭에서 작성 → 오른쪽 미리보기 확인 → <b>PNG로 저장</b>. 파일은 브라우저 다운로드 폴더에 저장됩니다.<br>
+  4. <b>월간 업무</b> 탭에서 그 달 주간 PNG를 추가하거나 「저장된 주간 자료 불러오기」를 누르면 월간 현황이 자동 생성됩니다.<br>
   5. 상담실장은 교사들이 저장한 주간 PNG를 불러와 교사별 표를 자동으로 채울 수 있습니다.<br>
-  6. <b>일일 업무일지</b> 탭에 매일 기록하면 주간 회의에서 「이번 주 일지에서 업무 가져오기」, 월간 회의에서 「일지로 월 결산 초안 채우기」로 이어집니다. 일지는 오른쪽 위 「일지 텍스트 복사」 버튼으로 복사해 잔디에 붙여넣어 공유합니다(검색 가능).<br>
+  6. <b>일일 업무일지</b> 탭에 매일 기록하면 주간 업무에서 「이번 주 일지에서 업무 가져오기」, 월간 업무에서 「일지로 월 결산 초안 채우기」로 이어집니다. 일지는 오른쪽 위 「일지 텍스트 복사」 버튼으로 복사해 잔디에 붙여넣어 공유합니다(검색 가능).<br>
   7. PNG와 화면 미리보기에서는 등록된 원생 이름이 ○로 가려집니다(백업 JSON에는 원본이 남습니다).<br>
   8. 파일명은 바꿔도 되지만, 이 도구가 만든 PNG만 데이터가 들어 있어 월간 자동 생성에 쓸 수 있습니다(편집·캡처본 제외).</p>`);
 }
@@ -709,8 +721,8 @@ function renderForm(){
   const f=$('form');
   const ae=document.activeElement,aeKey=ae&&ae.dataset&&ae.dataset.p&&f.contains(ae)?ae.dataset.p:null;
   f.innerHTML=S.tab==='daily'?dailyForm():S.tab==='weekly'?weeklyForm():S.tab==='monthly'?monthlyForm():S.tab==='okr'?okrForm():dataForm();
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
-  {const d=S.tab==='daily';$('btnCopy').style.display=d?'':'none';$('btnPng').className=d?'btn':'btn pri'}
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));document.body.dataset.tab=S.tab;
+  {const d=S.tab==='daily';$('btnCopy').style.display=d?'':'none';$('btnJandi').style.display=['daily','weekly','monthly'].includes(S.tab)?'':'none';$('btnPng').className=d?'btn':'btn pri'}
   fillBranches();$('pRole').value=S.profile.role;$('pBranch').value=S.profile.branch;$('pName').value=S.profile.name;
   const d=$('dateIn');if(d)d.onchange=()=>{if(d.value){flush();loadWeek(d.value);renderForm();draw()}};
   const sv=$('savedSel');if(sv)sv.onchange=()=>{if(sv.value){flush();loadWeek(sv.value);renderForm();draw()}};
@@ -862,20 +874,98 @@ $('btnPng').onclick=()=>{
   const p=S.profile,tab=S.tab,isM=tab==='monthly',isD=tab==='daily';
   let payload,label,dateStr,who=p;
   if(isD){const dd=dView?dView.doc:R.d;who=dView?dView.prof:p;drawDaily(ctx,dd,who);payload={app:'jarada-meeting',v:1,kind:'daily',doc:Object.assign(clone(dd),{branch:who.branch,role:who.role,name:who.name})};label='업무일지';dateStr=dd.date}
-  else if(isM){drawMonthly(ctx,R.m,okrFor(R.m.month.slice(0,4)),p);payload={app:'jarada-meeting',v:1,kind:'monthly',doc:R.m};label='월간회의';dateStr=R.m.month}
-  else{drawWeekly(ctx,R.w,okrFor(R.w.date.slice(0,4)),p);payload={app:'jarada-meeting',v:1,kind:'weekly',doc:Object.assign(clone(R.w),{branch:p.branch,role:p.role,name:p.name}),okr:okrFor(R.w.date.slice(0,4))};label='주간회의';dateStr=R.w.date}
+  else if(isM){drawMonthly(ctx,R.m,okrFor(R.m.month.slice(0,4)),p);payload={app:'jarada-meeting',v:1,kind:'monthly',doc:R.m};label='월간업무';dateStr=R.m.month}
+  else{drawWeekly(ctx,R.w,okrFor(R.w.date.slice(0,4)),p);payload={app:'jarada-meeting',v:1,kind:'weekly',doc:Object.assign(clone(R.w),{branch:p.branch,role:p.role,name:p.name}),okr:okrFor(R.w.date.slice(0,4))};label='주간업무';dateStr=R.w.date}
   payload=maskDeep(payload);
   cv.toBlob(async b=>{
     const bytes=embedMeta(new Uint8Array(await b.arrayBuffer()),payload);
     const safe=s=>(s||'').replace(/[\\\/:*?"<>|]/g,'_');
     const name=['자라다',label,safe(who.branch),safe(who.role),safe(who.name)||'이름없음',dateStr].join('_')+'.png';
     const pb=new Blob([bytes],{type:'image/png'});dl(pb,name);
-    const sub=isD?'일일업무일지':isM?'월간회의':'주간회의';
+    const sub=isD?'일일업무일지':isM?'월간업무':'주간업무';
     const inF=await fdWrite(sub+'/'+name,pb);
     toast(inF?'다운로드 폴더와 연결 폴더('+sub+')에 저장했습니다: '+name:'다운로드 폴더에 저장했습니다: '+name);
   },'image/png');
 };
 $('btnCopy').onclick=()=>{copyTxt(buildLogText()).then(ok=>toast(ok?'일지 텍스트를 복사했습니다. 잔디에 붙여넣으세요.':'복사하지 못했습니다. 아래 칸의 글을 직접 선택해 복사해 주세요.'))};
+
+
+/* ================= 잔디 전송 (Supabase Edge Function 경유) ================= */
+const SB_URL='https://ljweqgkrkfpdqtpjuhub.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxqd2VxZ2tya2ZwZHF0cGp1aHViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA4NzA0OTAsImV4cCI6MjA5NjQ0NjQ5MH0.hE8lTrmo_rpK6SMktIvIJs8Gkgb_9OvvzBgKIWHiK24';
+const REPORT_TOPIC='0_전체 업무보고(월간/주간)';
+function jSec(L,title,text){const t=String(text||'').trim();if(!t)return;L.push('■ '+title);L.push(S.maskTxt?maskText(t):t);L.push('')}
+const GMARK={1:'✅ 달성',2:'❌ 미달성',0:'⬜ 미체크'};
+function weekText(){
+  refreshMask();
+  const d=R.w,p=S.profile,g=grp(p.role),s=wkSum(d);
+  const L=['['+weekNo(d.date)+' 주간 업무] '+(p.name||'')+' '+p.role+' · '+p.branch,'회의일: '+fullD(d.date),''];
+  if(g==='teacher'){
+    L.push('■ 수치','재원 '+fmt(s.students)+'명 · 샘플 '+fmt(s.sample)+'건 (등록율 '+pct(s.regRate)+') · 휴원 '+fmt(s.hold)+'명 · 퇴원 '+fmt(s.quit)+'명 (퇴원율 '+pct(s.quitRate)+')','');
+  }else if(g==='counselor'||g==='cops'){
+    const t=counselorCalc(d.c.rows);
+    L.push('■ 교사별 합계','교사 '+t.cnt+'명 · 재원 합계 '+fmt(t.cnt?t.students:null)+'명 · 샘플 '+fmt(t.cnt?t.sample:null)+'건 (등록율 평균 '+pct(t.avgReg)+') · 휴원 '+fmt(t.cnt?t.hold:null)+'명 · 퇴원 '+fmt(t.cnt?t.quit:null)+'명 (평균 퇴원율 '+pct(t.avgQuit)+')');
+    t.rows.forEach(r=>L.push('· '+(r.name||'(이름 없음)')+': 재원 '+fmt(num(r.students))+' · 샘플 '+fmt(num(r.sampleCnt))+' · 등록 '+fmt(num(r.sampleReg))+' · 휴원 '+fmt(num(r.onHold))+' · 퇴원 '+fmt(num(r.quit))));
+    L.push('');
+    if(g==='cops')L.push('■ 매출','이번 주 '+fmt(s.rev)+'만원 · 월 누적 '+fmt(s.cum)+' / 목표 '+fmt(s.target)+'만원 ('+pct(s.rate)+') · 재원 '+fmt(s.ostudents)+'명 · 신규 '+fmt(s.newReg)+'명','');
+    jSec(L,'학부모 상담 공유',d.c.shareNotes);
+    if(g==='cops'){jSec(L,'계획 · 목표',d.o.plan);jSec(L,'운영 방향',d.o.direction)}
+  }else{
+    L.push('■ 매출','이번 주 '+fmt(s.rev)+'만원 · 월 누적 '+fmt(s.cum)+' / 목표 '+fmt(s.target)+'만원 ('+pct(s.rate)+') · 재원 '+fmt(s.students)+'명 · 신규 '+fmt(s.newReg)+'명','');
+    jSec(L,'계획 · 목표',d.o.plan);jSec(L,'운영 방향 · 전략',d.o.direction);
+  }
+  const lg=d.lastGoals.filter(x=>x.t||x.s);
+  if(lg.length){L.push('■ 지난주 목표 점검');lg.forEach((x,i)=>L.push((i+1)+'. '+x.t+' — '+GMARK[x.s||0]));L.push('')}
+  const tg=d.thisGoals.filter(x=>x.t);
+  if(tg.length){L.push('■ 이번주 목표');tg.forEach((x,i)=>L.push((i+1)+'. '+x.t));L.push('')}
+  jSec(L,'지난주 업무',d.lastWork);jSec(L,'금주 업무',d.thisWork);jSec(L,'앞으로 예정업무',d.upcoming);jSec(L,'건의사항',d.suggest);
+  return L.join('\n').trim();
+}
+function monthText(){
+  refreshMask();
+  const mon=R.m,p=S.profile,g=grp(p.role),[yy,mm]=mon.month.split('-');
+  const weeks=[...mon.weeks].sort((a,b)=>a.date<b.date?-1:1);
+  const L=['['+yy+'년 '+Number(mm)+'월 월간 업무] '+(p.name||'')+' '+p.role+' · '+p.branch,'주간 자료 '+weeks.length+'건',''];
+  let ok=0,no=0,na=0;const missed=[];
+  weeks.forEach(w=>(w.lastGoals||[]).forEach(x=>{if(!x.t&&!x.s)return;if(x.s===1)ok++;else if(x.s===2){no++;missed.push(shortD(w.date)+' '+x.t)}else na++}));
+  if(ok+no+na){L.push('■ 월간 목표 달성','달성 '+ok+' · 미달성 '+no+' · 미체크 '+na+' (달성률 '+((ok+no)?Math.round(ok/(ok+no)*100)+'%':'-')+')');missed.forEach(m=>L.push('· 미달성: '+m));L.push('')}
+  if(weeks.length){
+    L.push('■ 주간 지표');
+    weeks.forEach(w=>{const s=wkSum(w);L.push(shortD(w.date)+': '+(s.g==='operator'
+      ?'매출 '+fmt(s.rev)+' · 월 누적 '+fmt(s.cum)+'만원 ('+pct(s.rate)+') · 재원 '+fmt(s.students)+' · 신규 '+fmt(s.newReg)
+      :'재원 '+fmt(s.students)+' · 샘플 '+fmt(s.sample)+' · 등록 '+fmt(s.reg)+' · 휴원 '+fmt(s.hold)+' · 퇴원 '+fmt(s.quit)))});
+    L.push('');
+  }
+  const ms=monthLogStats(mon.month);
+  if(ms.days)L.push('■ 일지 집계','기록 '+ms.days+'일 · '+ms.lb.n1+' '+fmt(ms.n1)+'건 · '+ms.lb.n2+' '+fmt(ms.n2)+'명','');
+  jSec(L,'월 결산',mon.notes.review);jSec(L,'다음 달 계획',mon.notes.next);jSec(L,'건의사항',mon.notes.suggest);
+  return L.join('\n').trim();
+}
+let jSending=false;
+async function sendJandi(){
+  if(jSending)return;
+  flush();
+  const tab=S.tab,p=S.profile;let kind,text,dest;
+  if(!p.name){toast('위쪽 「이름」을 먼저 입력해 주세요.');return}
+  if(tab==='daily'){
+    if(dView){toast('받은 일지는 잔디로 보낼 수 없습니다. 내 일지로 돌아가 주세요.');return}
+    if(!/마포|목동/.test(p.branch)){toast('「'+p.branch+'」은 연결된 업무일지 토픽이 없습니다.');return}
+    kind='daily';text=buildLogText();dest=(/마포/.test(p.branch)?'마포본원':'목동원')+' 업무일지';
+  }else if(tab==='weekly'){kind='weekly';text=weekText();dest=REPORT_TOPIC}
+  else if(tab==='monthly'){kind='monthly';text=monthText();dest=REPORT_TOPIC}
+  else return;
+  if(!confirm('잔디 「'+dest+'」 토픽으로 보낼까요?\n\n'+(text.length>700?text.slice(0,700)+'\n…':text)))return;
+  const b=$('btnJandi');jSending=true;b.disabled=true;b.textContent='보내는 중…';
+  try{
+    const r=await fetch(SB_URL+'/functions/v1/jandi-send',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({kind,branch:p.branch,text})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+    toast('잔디 「'+dest+'」로 보냈습니다.');
+  }catch(e){toast('잔디로 보내지 못했습니다: '+e.message)}
+  finally{jSending=false;b.disabled=false;b.textContent='잔디로 보내기'}
+}
+$('btnJandi').onclick=sendJandi;
+
 $('btnPrint').onclick=()=>{flush();$('printImg').src=cv.toDataURL('image/png');setTimeout(()=>window.print(),150)};
 window.addEventListener('beforeunload',flush);
 window.__test={fdSet:h=>{FD=h;fdState='ready'},fdAll,S:()=>S,R,draw,embedMeta,readMeta,drawWeekly,drawMonthly,setProfile:p=>{S.profile=p;bootProfile();renderForm();draw()}};
@@ -982,7 +1072,7 @@ function dailyForm(){
   <p class="note" style="margin:0">특이사항 칸의 이름은 자동으로 가려집니다(예: 방성우 → 방○우). 특이사항 칸 밖에서 처음 쓰는 이름은 위 칸에 추가하세요. 입력 화면과 백업 파일에는 원본이 남습니다.</p>`);
   return h;
 }
-function drawDaily(c,d,prof){
+function drawDaily(c,d,prof){setTheme('daily');
   bg(c);const g=grp(prof.role),L=LBL[g]||LBL.operator;
   let y=header(c,'일일 업무일지',prof,fullD(d.date),(prof.role||'')+' '+(prof.name||'(이름 미입력)'));
   const bottom=H-42,lw=860,rx=36+lw+16,rw=W-72-lw-16;
